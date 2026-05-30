@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>드라이빙 게임</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+```
+    body {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        background: linear-gradient(to bottom, #87CEEB 0%, #98D8E8 100%);
+        font-family: 'Arial', sans-serif;
+    }
+
+    #gameContainer {
+        position: relative;
+        background: #333;
+        box-shadow: 0 10px 50px rgba(0,0,0,0.3);
+    }
+
+    canvas {
+        display: block;
+        background: #87CEEB;
+    }
+
+    #ui {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        color: white;
+        font-size: 24px;
+        font-weight: bold;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+        z-index: 10;
+    }
+
+    #gameOver {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(0,0,0,0.9);
+        color: white;
+        padding: 40px;
+        border-radius: 20px;
+        text-align: center;
+        display: none;
+        z-index: 20;
+    }
+
+    #gameOver h2 {
+        font-size: 48px;
+        margin-bottom: 20px;
+        color: #ff4444;
+    }
+
+    #gameOver p {
+        font-size: 24px;
+        margin: 10px 0;
+    }
+
+    #gameOver button {
+        margin-top: 20px;
+        padding: 15px 40px;
+        font-size: 20px;
+        background: #4CAF50;
+        color: white;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: background 0.3s;
+    }
+
+    #gameOver button:hover {
+        background: #45a049;
+    }
+
+    #difficultySelect {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(0,0,0,0.9);
+        color: white;
+        padding: 40px;
+        border-radius: 20px;
+        text-align: center;
+        z-index: 30;
+    }
+
+    #difficultySelect h2 {
+        font-size: 36px;
+        margin-bottom: 30px;
+        color: #4CAF50;
+    }
+
+    .difficulty-btn {
+        display: block;
+        width: 100%;
+        margin: 15px 0;
+        padding: 20px 40px;
+        font-size: 24px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .difficulty-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 5px 20px rgba(102, 126, 234, 0.5);
+    }
+
+    .difficulty-btn.easy {
+        background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+    }
+
+    .difficulty-btn.medium {
+        background: linear-gradient(135deg, #FF9800 0%, #F57C00 100%);
+    }
+
+    .difficulty-btn.hard {
+        background: linear-gradient(135deg, #f44336 0%, #d32f2f 100%);
+    }
+
+    .difficulty-desc {
+        font-size: 14px;
+        opacity: 0.8;
+        margin-top: 5px;
+    }
+
+    #turnIndicator {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 72px;
+        font-weight: bold;
+        color: #ffff00;
+        text-shadow: 
+            0 0 10px rgba(255, 255, 0, 0.8),
+            0 0 20px rgba(255, 255, 0, 0.6),
+            0 0 30px rgba(255, 255, 0, 0.4),
+            3px 3px 6px rgba(0, 0, 0, 0.8);
+        display: none;
+        z-index: 15;
+        animation: blink 0.5s ease-in-out infinite;
+    }
+
+    @keyframes blink {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.7; }
+    }
+
+    #instructions {
+        position: absolute;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        color: white;
+        text-align: center;
+        font-size: 16px;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+    }
+
+    #controls {
+        position: absolute;
+        bottom: 30px;
+        width: 100%;
+        display: flex;
+        justify-content: space-around;
+        padding: 0 20px;
+        z-index: 10;
+    }
+
+    .control-btn {
+        width: 80px;
+        height: 80px;
+        background: rgba(255, 255, 255, 0.3);
+        border: 3px solid white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 36px;
+        color: white;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: manipulation;
+        cursor: pointer;
+    }
+
+    .control-btn:active {
+        background: rgba(255, 255, 255, 0.5);
+        transform: scale(0.95);
+    }
+</style>
+```
+
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="400" height="600"></canvas>
+        <div id="ui">
+            <div>점수: <span id="score">0</span></div>
+            <div>최고기록: <span id="highScore">0</span></div>
+            <div>속도: <span id="speed">0</span> km/h</div>
+            <div id="difficultyLabel" style="font-size: 16px; margin-top: 5px;"></div>
+            <div id="timeLabel" style="font-size: 16px;"></div>
+            <div id="locationLabel" style="font-size: 16px;"></div>
+        </div>
+        <div id="difficultySelect">
+            <h2>난이도 선택</h2>
+            <button class="difficulty-btn easy" onclick="startGame('easy')">
+                🟢 쉬움
+                <div class="difficulty-desc">천천히 + 가끔 회전</div>
+            </button>
+            <button class="difficulty-btn medium" onclick="startGame('medium')">
+                🟡 보통
+                <div class="difficulty-desc">빠른 속도 + 자주 회전</div>
+            </button>
+            <button class="difficulty-btn hard" onclick="startGame('hard')">
+                🔴 어려움
+                <div class="difficulty-desc">초고속 + 연속 회전</div>
+            </button>
+        </div>
+        <div id="turnIndicator"></div>
+        <div id="gameOver">
+            <h2>게임 오버!</h2>
+            <div id="medalDisplay" style="font-size: 80px; margin: 20px 0;"></div>
+            <p>난이도: <span id="finalDifficulty">-</span></p>
+            <p>최종 점수: <span id="finalScore">0</span></p>
+            <p>최고 기록: <span id="finalHighScore">0</span></p>
+            <p>최고 속도: <span id="maxSpeed">0</span> km/h</p>
+            <button onclick="showDifficultySelect()">다시 시작</button>
+        </div>
+        <div id="controls">
+            <div class="control-btn" id="leftBtn">◀</div>
+            <div class="control-btn" id="rightBtn">▶</div>
+        </div>
+        <div id="instructions">
+            터치 버튼으로 조작 | 🟢 초록차는 보너스! | 빨간차는 피하세요!
+        </div>
+    </div>
+
+```
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // 게임 상태
+    let gameState = {
+        running: false,
+        score: 0,
+        speed: 60,
+        maxSpeed: 60,
+        difficulty: null,
+        roadOffset: 0,
+        isTurning: false,
+        turnDirection: null,
+        turnProgress: 0,
+        turnDuration: 180,
+        turnTimer: 0,
+        turnInterval: 300,
+        horizontalScroll: 0,
+        timeOfDay: 'day',
+        location: 'city',
+        cameraAngle: 'normal' // 'normal', 'high', 'low', 'side'
+    };
+
+    // 최고 기록 저장 (난이도별)
+    let highScores = {
+        easy: 0,
+        medium: 0,
+        hard: 0
+    };
+
+    // 시간대 설정
+    const timeEnvironments = {
+        day: {
+            name: '☀️ 낮',
+            skyTop: '#87CEEB',
+            skyBottom: '#B0E2FF',
+            stars: false
+        },
+        sunset: {
+            name: '🌆 저녁',
+            skyTop: '#FF6B35',
+            skyBottom: '#F7931E',
+            stars: false
+        },
+        night: {
+            name: '🌙 밤',
+            skyTop: '#0a0a2e',
+            skyBottom: '#1a1a4e',
+            stars: true
+        }
+    };
+
+    // 장소별 환경 설정
+    const locations = {
+        city: {
+            name: '🏙️ 도시',
+            ground: '#555',
+            roadColor: '#2a2a2a',
+            sideColor: '#666',
+            decoration: 'buildings'
+        },
+        beach: {
+            name: '🏖️ 해변',
+            ground: '#F4A460',
+            roadColor: '#3a3a3a',
+            sideColor: '#C2B280',
+            decoration: 'palm'
+        },
+        mountain: {
+            name: '⛰️ 산',
+            ground: '#8B7355',
+            roadColor: '#444',
+            sideColor: '#2d5016',
+            decoration: 'pine'
+        },
+        countryside: {
+            name: '🌾 시골',
+            ground: '#9ACD32',
+            roadColor: '#3a3a3a',
+            sideColor: '#7CFC00',
+            decoration: 'flowers'
+        }
+    };
+
+    // 난이도 설정
+    const difficultySettings = {
+        easy: {
+            name: '쉬움',
+            baseSpeed: 60,
+            speedIncrease: 3,
+            obstacleInterval: 120,
+            hasTurns: true,
+            turnInterval: 500
+        },
+        medium: {
+            name: '보통',
+            baseSpeed: 80,
+            speedIncrease: 5,
+            obstacleInterval: 80,
+            hasTurns: true,
+            turnInterval: 350
+        },
+        hard: {
+            name: '어려움',
+            baseSpeed: 100,
+            speedIncrease: 7,
+            obstacleInterval: 60,
+            hasTurns: true,
+            turnInterval: 250
+        }
+    };
+
+    const player = {
+        x: canvas.width / 2 - 25,
+        y: canvas.height - 120,
+        width: 50,
+        height: 80,
+        speed: 5,
+        color: '#ff4444',
+        shake: 0,
+        wheelRotation: 0
+    };
+
+    let obstacles = [];
+    let obstacleTimer = 0;
+
+    const keys = {
+        left: false,
+        right: false
+    };
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') keys.left = true;
+        if (e.key === 'ArrowRight') keys.right = true;
+    });
+
+    document.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowLeft') keys.left = false;
+        if (e.key === 'ArrowRight') keys.right = false;
+    });
+
+    const leftBtn = document.getElementById('leftBtn');
+    const rightBtn = document.getElementById('rightBtn');
+
+    leftBtn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        keys.left = true;
+    });
+    leftBtn.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        keys.left = false;
+    });
+    leftBtn.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        keys.left = true;
+    });
+    leftBtn.addEventListener('mouseup', (e) => {
+        e.preventDefault();
+        keys.left = false;
+    });
+
+    rightBtn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        keys.right = true;
+    });
+    rightBtn.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        keys.right = false;
+    });
+    rightBtn.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        keys.right = true;
+    });
+    rightBtn.addEventListener('mouseup', (e) => {
+        e.preventDefault();
+        keys.right = false;
+    });
+
+    leftBtn.addEventListener('touchcancel', () => keys.left = false);
+    rightBtn.addEventListener('touchcancel', () => keys.right = false);
+
+    // 카메라 각도 업데이트
+    function updateCameraAngle() {
+        // 점수에 따라 카메라 각도 변경
+        if (gameState.score < 200) {
+            if (gameState.cameraAngle !== 'normal') {
+                gameState.cameraAngle = 'normal';
+                showNotification('📷 일반 시점');
+            }
+        } else if (gameState.score >= 200 && gameState.score < 500) {
+            if (gameState.cameraAngle !== 'high') {
+                gameState.cameraAngle = 'high';
+                showNotification('🦅 높은 시점');
+            }
+        } else if (gameState.score >= 500 && gameState.score < 700) {
+            if (gameState.cameraAngle !== 'low') {
+                gameState.cameraAngle = 'low';
+                showNotification('🏎️ 낮은 시점');
+            }
+        } else if (gameState.score >= 700 && gameState.score < 900) {
+            if (gameState.cameraAngle !== 'side') {
+                gameState.cameraAngle = 'side';
+                showNotification('📐 측면 시점');
+            }
+        } else if (gameState.score >= 900) {
+            // 900점 이후 반복
+            const cycleScore = (gameState.score - 900) % 700;
+            let targetAngle = 'normal';
+            
+            if (cycleScore < 200) {
+                targetAngle = 'normal';
+            } else if (cycleScore < 500) {
+                targetAngle = 'high';
+            } else if (cycleScore < 700) {
+                targetAngle = 'low';
+            }
+            
+            if (gameState.cameraAngle !== targetAngle) {
+                gameState.cameraAngle = targetAngle;
+                const angleNames = {
+                    'normal': '📷 일반 시점',
+                    'high': '🦅 높은 시점',
+                    'low': '🏎️ 낮은 시점'
+                };
+                showNotification(angleNames[targetAngle]);
+            }
+        }
+    }
+
+    // 시간대 업데이트
+    function updateTimeOfDay() {
+        if (gameState.score >= 100 && gameState.timeOfDay === 'day') {
+            gameState.timeOfDay = 'sunset';
+            showNotification('🌆 저녁이 되었습니다!');
+        } else if (gameState.score >= 200 && gameState.timeOfDay === 'sunset') {
+            gameState.timeOfDay = 'night';
+            showNotification('🌙 밤이 되었습니다!');
+        }
+    }
+
+    // 장소 업데이트
+    function updateLocation() {
+        const locationOrder = ['city', 'beach', 'mountain', 'countryside'];
+        const currentIndex = locationOrder.indexOf(gameState.location);
+        
+        // 300점마다 장소 변경
+        const locationScore = Math.floor(gameState.score / 300);
+        const newIndex = locationScore % locationOrder.length;
+        
+        if (newIndex !== currentIndex) {
+            gameState.location = locationOrder[newIndex];
+            showNotification(locations[gameState.location].name + ' 도착!');
+        }
+    }
+
+    // 알림 표시
+    function showNotification(message) {
+        const indicator = document.getElementById('turnIndicator');
+        const originalText = indicator.textContent;
+        const originalDisplay = indicator.style.display;
+        
+        indicator.textContent = message;
+        indicator.style.display = 'block';
+        
+        setTimeout(() => {
+            if (indicator.textContent === message) {
+                indicator.style.display = 'none';
+            }
+        }, 2000);
+    }
+
+    // 별 그리기
+    function drawStars() {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+        for (let i = 0; i < 50; i++) {
+            const x = (i * 73) % canvas.width;
+            const y = (i * 47) % (canvas.height / 2);
+            const size = 1 + (i % 3);
+            const twinkle = Math.sin(Date.now() / 500 + i) * 0.5 + 0.5;
+            ctx.globalAlpha = twinkle;
+            ctx.fillRect(x, y, size, size);
+        }
+        ctx.globalAlpha = 1;
+    }
+
+    // 달 그리기
+    function drawMoon() {
+        ctx.fillStyle = '#FFF8DC';
+        ctx.beginPath();
+        ctx.arc(canvas.width - 80, 80, 30, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // 태양 그리기
+    function drawSun() {
+        const timeEnv = timeEnvironments[gameState.timeOfDay];
+        const sunColor = gameState.timeOfDay === 'day' ? '#FFD700' : '#FF6347';
+        const sunY = gameState.timeOfDay === 'day' ? 70 : 100;
+        
+        ctx.fillStyle = sunColor;
+        ctx.beginPath();
+        ctx.arc(canvas.width - 80, sunY, 35, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // 구름 그리기
+    function drawCloud(x, y) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+        ctx.beginPath();
+        ctx.arc(x, y, 20, 0, Math.PI * 2);
+        ctx.arc(x + 20, y, 25, 0, Math.PI * 2);
+        ctx.arc(x + 40, y, 20, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // 장소별 장식물 그리기
+    function drawDecoration(x, y, size, type) {
+        const loc = locations[gameState.location];
+        
+        if (type === 'buildings') {
+            // 빌딩 - 크기 3배로 증가
+            const buildingWidth = size * 1.8;
+            const buildingHeight = size * 4.5;
+            
+            // 빌딩 본체
+            ctx.fillStyle = '#444';
+            ctx.fillRect(x - buildingWidth / 2, y - buildingHeight, buildingWidth, buildingHeight);
+            
+            // 빌딩 테두리
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x - buildingWidth / 2, y - buildingHeight, buildingWidth, buildingHeight);
+            
+            // 창문들
+            ctx.fillStyle = '#FFD700';
+            const windowRows = 8;
+            const windowCols = 3;
+            const windowWidth = buildingWidth * 0.2;
+            const windowHeight = buildingHeight * 0.08;
+            const windowSpacingX = buildingWidth / (windowCols + 1);
+            const windowSpacingY = buildingHeight / (windowRows + 1);
+            
+            for (let i = 0; i < windowRows; i++) {
+                for (let j = 0; j < windowCols; j++) {
+                    const wx = x - buildingWidth / 2 + windowSpacingX * (j + 1) - windowWidth / 2;
+                    const wy = y - buildingHeight + windowSpacingY * (i + 1) - windowHeight / 2;
+                    ctx.fillRect(wx, wy, windowWidth, windowHeight);
+                }
+            }
+            
+            // 옥상
+            ctx.fillStyle = '#555';
+            ctx.fillRect(x - buildingWidth / 2, y - buildingHeight, buildingWidth, buildingHeight * 0.1);
+            
+        } else if (type === 'palm') {
+            // 야자수
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(x - size * 0.1, y - size * 0.5, size * 0.2, size * 0.8);
+            ctx.fillStyle = '#228B22';
+            for (let i = 0; i < 5; i++) {
+                const angle = (i * 72) * Math.PI / 180;
+                ctx.beginPath();
+                ctx.ellipse(x + Math.cos(angle) * size * 0.4, y - size * 0.5 + Math.sin(angle) * size * 0.4, size * 0.3, size * 0.15, angle, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        } else if (type === 'pine') {
+            // 소나무
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(x - size * 0.1, y, size * 0.2, size * 0.5);
+            ctx.fillStyle = '#2d5016';
+            ctx.beginPath();
+            ctx.moveTo(x, y - size * 0.8);
+            ctx.lineTo(x - size * 0.4, y);
+            ctx.lineTo(x + size * 0.4, y);
+            ctx.fill();
+        } else if (type === 'flowers') {
+            // 꽃
+            for (let i = 0; i < 3; i++) {
+                ctx.fillStyle = ['#FF69B4', '#FFD700', '#FF4500'][i % 3];
+                ctx.beginPath();
+                ctx.arc(x + (i - 1) * size * 0.3, y, size * 0.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+    }
+
+    // 자동차 그리기
+    function drawCar(x, y, width, height, color, isBonus = false, isPlayer = false) {
+        // 플레이어 차량 흔들림 효과
+        let shakeX = 0;
+        let shakeY = 0;
+        if (isPlayer && gameState.running) {
+            shakeX = Math.sin(Date.now() / 100) * 1;
+            shakeY = Math.sin(Date.now() / 80) * 0.5;
+        }
+        
+        const drawX = x + shakeX;
+        const drawY = y + shakeY;
+        
+        // 그림자
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+        ctx.fillRect(drawX - 2, drawY + height, width + 4, 5);
+        
+        // 보너스 차량은 초록색 외곽선
+        if (isBonus) {
+            ctx.strokeStyle = '#00ff00';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(drawX - 2, drawY - 2, width + 4, height + 4);
+        }
+        
+        // 차체
+        ctx.fillStyle = color;
+        ctx.fillRect(drawX, drawY, width, height);
+        
+        const gradient = ctx.createLinearGradient(drawX, drawY, drawX + width, drawY);
+        gradient.addColorStop(0, 'rgba(255, 255, 255, 0.3)');
+        gradient.addColorStop(0.5, 'rgba(255, 255, 255, 0)');
+        gradient.addColorStop(1, 'rgba(0, 0, 0, 0.2)');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(drawX, drawY, width, height);
+        
+        // 유리
+        ctx.fillStyle = '#4dd8ff';
+        ctx.fillRect(drawX + 5, drawY + 10, width - 10, height * 0.3);
+        
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+        ctx.fillRect(drawX + 5, drawY + 10, width - 10, 8);
+        
+        // 바퀴 (회전 애니메이션)
+        ctx.fillStyle = '#000';
+        ctx.fillRect(drawX - 3, drawY + 10, 6, 15);
+        ctx.fillRect(drawX + width - 3, drawY + 10, 6, 15);
+        ctx.fillRect(drawX - 3, drawY + height - 25, 6, 15);
+        ctx.fillRect(drawX + width - 3, drawY + height - 25, 6, 15);
+        
+        // 바퀴 휠 (회전하는 선으로 표현)
+        if (isPlayer && gameState.running) {
+            const wheelRotation = (Date.now() / 50) % (Math.PI * 2);
+            ctx.strokeStyle = '#666';
+            ctx.lineWidth = 2;
+            
+            // 앞 왼쪽 바퀴
+            drawWheel(drawX, drawY + 17, wheelRotation);
+            // 앞 오른쪽 바퀴
+            drawWheel(drawX + width, drawY + 17, wheelRotation);
+            // 뒤 왼쪽 바퀴
+            drawWheel(drawX, drawY + height - 17, wheelRotation);
+            // 뒤 오른쪽 바퀴
+            drawWheel(drawX + width, drawY + height - 17, wheelRotation);
+        }
+        
+        // 라이트
+        if (color === '#ff4444' || isPlayer) {
+            ctx.fillStyle = '#ffff00';
+            ctx.fillRect(drawX + 8, drawY + height - 5, 12, 4);
+            ctx.fillRect(drawX + width - 20, drawY + height - 5, 12, 4);
+            
+            if (gameState.timeOfDay === 'night') {
+                ctx.fillStyle = 'rgba(255, 255, 0, 0.4)';
+                ctx.fillRect(drawX + 8, drawY + height - 1, 12, 20);
+                ctx.fillRect(drawX + width - 20, drawY + height - 1, 12, 20);
+            } else if (isPlayer) {
+                ctx.fillStyle = 'rgba(255, 255, 0, 0.2)';
+                ctx.fillRect(drawX + 8, drawY + height - 1, 12, 10);
+                ctx.fillRect(drawX + width - 20, drawY + height - 1, 12, 10);
+            }
+        } else {
+            ctx.fillStyle = '#ff0000';
+            ctx.fillRect(drawX + 8, drawY + 2, 10, 3);
+            ctx.fillRect(drawX + width - 18, drawY + 2, 10, 3);
+        }
+        
+        // 플레이어 차량 배기가스 효과
+        if (isPlayer && gameState.running) {
+            ctx.fillStyle = 'rgba(150, 150, 150, 0.3)';
+            const exhaustSize = 8 + Math.sin(Date.now() / 100) * 3;
+            ctx.beginPath();
+            ctx.arc(drawX + width / 2, drawY + height + 3, exhaustSize, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+    
+    // 바퀴 회전 그리기
+    function drawWheel(x, y, rotation) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rotation);
+        ctx.beginPath();
+        ctx.moveTo(-3, 0);
+        ctx.lineTo(3, 0);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, -3);
+        ctx.lineTo(0, 3);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    // 도로 그리기
+    function drawRoad() {
+        const timeEnv = timeEnvironments[gameState.timeOfDay];
+        const loc = locations[gameState.location];
+        
+        // 하늘
+        const skyGradient = ctx.createLinearGradient(0, 0, 0, canvas.height / 2);
+        skyGradient.addColorStop(0, timeEnv.skyTop);
+        skyGradient.addColorStop(1, timeEnv.skyBottom);
+        ctx.fillStyle = skyGradient;
+        ctx.fillRect(0, 0, canvas.width, canvas.height / 2);
+        
+        if (timeEnv.stars) {
+            drawStars();
+            drawMoon();
+        } else {
+            drawSun();
+        }
+        
+        const cloudY = 50 + Math.sin(Date.now() / 3000) * 10;
+        drawCloud(80, cloudY);
+        drawCloud(250, cloudY + 30);
+        
+        // 땅
+        ctx.fillStyle = loc.ground;
+        ctx.fillRect(0, canvas.height / 2, canvas.width, canvas.height / 2);
+        
+        const numSegments = 20;
+        const segmentHeight = canvas.height / numSegments;
+        
+        // 카메라 각도에 따른 설정
+        let roadWidthBase = 300;
+        let perspectiveMin = 0.5;
+        let perspectiveMax = 1.0;
+        let horizonY = 0;
+        
+        if (gameState.cameraAngle === 'high') {
+            // 높은 시점 - 도로가 더 넓게 보임
+            perspectiveMin = 0.7;
+            perspectiveMax = 1.1;
+            horizonY = -50;
+        } else if (gameState.cameraAngle === 'low') {
+            // 낮은 시점 - 도로가 더 좁게, 원근감 강함
+            perspectiveMin = 0.3;
+            perspectiveMax = 0.9;
+            horizonY = 50;
+        } else if (gameState.cameraAngle === 'side') {
+            // 측면 시점 - 약간 기울어짐
+            perspectiveMin = 0.5;
+            perspectiveMax = 1.0;
+        }
+        
+        for (let i = 0; i < numSegments; i++) {
+            const y = i * segmentHeight + horizonY;
+            const progress = i / numSegments;
+            
+            let segmentOffset = 0;
+            if (gameState.isTurning) {
+                const turnProgress = gameState.turnProgress / gameState.turnDuration;
+                const maxOffset = gameState.turnDirection === 'left' ? -150 : 150;
+                const ease = Math.sin(progress * Math.PI);
+                
+                if (turnProgress < 0.5) {
+                    segmentOffset = maxOffset * (turnProgress * 2) * ease;
+                } else {
+                    segmentOffset = maxOffset * (2 - turnProgress * 2) * ease;
+                }
+            }
+            
+            // 측면 시점일 때 약간 기울이기
+            if (gameState.cameraAngle === 'side') {
+                segmentOffset += progress * 30;
+            }
+            
+            // 일자 도로 - 원근감만 적용
+            const perspectiveFactor = perspectiveMin + (progress * (perspectiveMax - perspectiveMin));
+            const roadWidth = roadWidthBase * perspectiveFactor;
+            const roadStart = (canvas.width - roadWidth) / 2 + segmentOffset;
+            
+            // 장식물
+            if (i % 3 === 0 && progress > 0.2) {
+                const decorSize = 30 * perspectiveFactor;
+                drawDecoration(roadStart - 40 * perspectiveFactor, y + segmentHeight / 2, decorSize, loc.decoration);
+                drawDecoration(roadStart + roadWidth + 40 * perspectiveFactor, y + segmentHeight / 2, decorSize, loc.decoration);
+            }
+            
+            // 도로
+            ctx.fillStyle = loc.roadColor;
+            ctx.fillRect(roadStart, y, roadWidth, segmentHeight + 2);
+            
+            // 도로 가장자리
+            ctx.fillStyle = '#fff';
+            const edgeWidth = 4 * perspectiveFactor;
+            ctx.fillRect(roadStart, y, edgeWidth, segmentHeight + 2);
+            ctx.fillRect(roadStart + roadWidth - edgeWidth, y, edgeWidth, segmentHeight + 2);
+            
+            // 중앙선 - 더 자주 표시
+            if (i % 2 === 0) {
+                ctx.fillStyle = '#FFD700';
+                const lineWidth = 6 * perspectiveFactor;
+                ctx.fillRect(roadStart + roadWidth / 2 - lineWidth / 2, y, lineWidth, segmentHeight * 0.7);
+            }
+            
+            // 도로 옆 경계선
+            ctx.fillStyle = loc.sideColor;
+            ctx.fillRect(roadStart - 10 * perspectiveFactor, y, 10 * perspectiveFactor, segmentHeight + 2);
+            ctx.fillRect(roadStart + roadWidth, y, 10 * perspectiveFactor, segmentHeight + 2);
+        }
+    }
+
+    // 장애물 생성
+    function createObstacle() {
+        const roadCenter = canvas.width / 2;
+        const laneOffsets = [-80, 0, 80];
+        const lane = laneOffsets[Math.floor(Math.random() * laneOffsets.length)];
+        
+        // 20% 확률로 보너스 차량 (초록색, 충돌해도 안전, 점수 보너스)
+        const isBonus = Math.random() < 0.2;
+        
+        let color;
+        if (isBonus) {
+            color = '#00ff00'; // 초록색 = 보너스
+        } else {
+            // 랜덤 색상: 빨강, 검정, 하양, 민트
+            const obstacleColors = ['#ff0000', '#1a1a1a', '#ffffff', '#00CED1'];
+            color = obstacleColors[Math.floor(Math.random() * obstacleColors.length)];
+        }
+        
+        obstacles.push({
+            x: roadCenter + lane - 25,
+            y: -100,
+            width: 50,
+            height: 80,
+            color: color,
+            currentX: roadCenter + lane - 25,
+            isBonus: isBonus
+        });
+    }
+
+    // 충돌 감지
+    function checkCollision(rect1, rect2) {
+        return rect1.x < rect2.x + rect2.width &&
+               rect1.x + rect1.width > rect2.x &&
+               rect1.y < rect2.y + rect2.height &&
+               rect1.y + rect1.height > rect2.y;
+    }
+
+    // 게임 업데이트
+    function update() {
+        if (!gameState.running) return;
+
+        const settings = difficultySettings[gameState.difficulty];
+
+        updateTimeOfDay();
+        updateLocation();
+        updateCameraAngle();
+
+        if (settings.hasTurns) {
+            if (!gameState.isTurning) {
+                gameState.turnTimer++;
+                if (gameState.turnTimer > settings.turnInterval) {
+                    startTurn();
+                }
+            } else {
+                gameState.turnProgress++;
+                
+                if (gameState.turnProgress > gameState.turnDuration) {
+                    gameState.isTurning = false;
+                    gameState.roadOffset = 0;
+                    gameState.turnProgress = 0;
+                    gameState.turnTimer = 0;
+                    document.getElementById('turnIndicator').style.display = 'none';
+                }
+            }
+        }
+
+        let roadCenterOffset = 0;
+        if (gameState.isTurning) {
+            const turnProgress = gameState.turnProgress / gameState.turnDuration;
+            const maxOffset = gameState.turnDirection === 'left' ? -150 : 150;
+            
+            if (turnProgress < 0.5) {
+                roadCenterOffset = maxOffset * (turnProgress * 2);
+            } else {
+                roadCenterOffset = maxOffset * (2 - turnProgress * 2);
+            }
+        }
+        
+        const roadCenter = canvas.width / 2 + roadCenterOffset;
+        const roadHalfWidth = 130;
+        
+        if (keys.left && player.x > roadCenter - roadHalfWidth) {
+            player.x -= player.speed;
+        }
+        if (keys.right && player.x < roadCenter + roadHalfWidth - player.width) {
+            player.x += player.speed;
+        }
+        
+        if (gameState.isTurning) {
+            const moveAmount = gameState.turnDirection === 'left' ? 2 : -2;
+            player.x += moveAmount;
+            
+            if (player.x < roadCenter - roadHalfWidth) {
+                player.x = roadCenter - roadHalfWidth;
+            }
+            if (player.x > roadCenter + roadHalfWidth - player.width) {
+                player.x = roadCenter + roadHalfWidth - player.width;
+            }
+        }
+
+        obstacleTimer++;
+        if (obstacleTimer > settings.obstacleInterval) {
+            createObstacle();
+            obstacleTimer = 0;
+        }
+
+        obstacles = obstacles.filter(obstacle => {
+            obstacle.y += gameState.speed / 10;
+            
+            const obstacleProgress = 1 - (obstacle.y / canvas.height);
+            let obstacleTurnOffset = 0;
+            
+            if (gameState.isTurning && obstacleProgress > 0) {
+                const turnProgress = gameState.turnProgress / gameState.turnDuration;
+                const maxOffset = gameState.turnDirection === 'left' ? -150 : 150;
+                const ease = Math.sin(obstacleProgress * Math.PI);
+                
+                if (turnProgress < 0.5) {
+                    obstacleTurnOffset = maxOffset * (turnProgress * 2) * ease;
+                } else {
+                    obstacleTurnOffset = maxOffset * (2 - turnProgress * 2) * ease;
+                }
+                
+                const moveAmount = gameState.turnDirection === 'left' ? 2 : -2;
+                obstacle.x += moveAmount;
+            }
+            
+            obstacle.currentX = obstacle.x + obstacleTurnOffset;
+            
+            const obstacleRect = {
+                x: obstacle.currentX,
+                y: obstacle.y,
+                width: obstacle.width,
+                height: obstacle.height
+            };
+            
+            if (checkCollision(player, obstacleRect)) {
+                if (obstacle.isBonus) {
+                    // 보너스 차량 - 점수만 추가
+                    gameState.score += 50;
+                    showNotification('+50 보너스! 🎉');
+                    return false;
+                } else {
+                    // 일반 차량 - 게임 오버
+                    gameOver();
+                    return false;
+                }
+            }
+            
+            if (obstacle.y > canvas.height) {
+                if (!obstacle.isBonus) {
+                    gameState.score += 10;
+                }
+                return false;
+            }
+            
+            return true;
+        });
+
+        gameState.speed = settings.baseSpeed + Math.floor(gameState.score / 100) * settings.speedIncrease;
+        if (gameState.speed > gameState.maxSpeed) {
+            gameState.maxSpeed = gameState.speed;
+        }
+
+        document.getElementById('score').textContent = gameState.score;
+        document.getElementById('speed').textContent = gameState.speed;
+        document.getElementById('highScore').textContent = highScores[gameState.difficulty];
+        document.getElementById('timeLabel').textContent = timeEnvironments[gameState.timeOfDay].name;
+        document.getElementById('locationLabel').textContent = locations[gameState.location].name;
+    }
+
+    // 회전 시작
+    function startTurn() {
+        gameState.isTurning = true;
+        gameState.turnDirection = Math.random() > 0.5 ? 'left' : 'right';
+        gameState.turnProgress = 0;
+        
+        const indicator = document.getElementById('turnIndicator');
+        indicator.textContent = gameState.turnDirection === 'left' ? '← 좌회전!' : '우회전! →';
+        indicator.style.display = 'block';
+    }
+
+    // 그리기
+    function draw() {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        if (gameState.isTurning) {
+            const turnProgress = gameState.turnProgress / gameState.turnDuration;
+            let rotationAngle = 0;
+            
+            if (turnProgress < 0.5) {
+                const maxAngle = gameState.turnDirection === 'left' ? -0.15 : 0.15;
+                rotationAngle = maxAngle * (turnProgress * 2);
+            } else {
+                const maxAngle = gameState.turnDirection === 'left' ? -0.15 : 0.15;
+                rotationAngle = maxAngle * (2 - turnProgress * 2);
+            }
+            
+            ctx.translate(canvas.width / 2, canvas.height);
+            ctx.rotate(rotationAngle);
+            ctx.translate(-canvas.width / 2, -canvas.height);
+        }
+        
+        drawRoad();
+        
+        obstacles.forEach(obstacle => {
+            const x = obstacle.currentX || obstacle.x;
+            drawCar(x, obstacle.y, obstacle.width, obstacle.height, obstacle.color, obstacle.isBonus, false);
+        });
+        
+        drawCar(player.x, player.y, player.width, player.height, player.color, false, true);
+        
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
+
+    // 메달 결정 함수
+    function getMedal(score) {
+        if (score >= 800) {
+            return { emoji: '🥇', name: '금메달', color: '#FFD700' };
+        } else if (score >= 500) {
+            return { emoji: '🥈', name: '은메달', color: '#C0C0C0' };
+        } else if (score >= 300) {
+            return { emoji: '🥉', name: '동메달', color: '#CD7F32' };
+        } else {
+            return { emoji: '', name: '메달 없음', color: '#888' };
+        }
+    }
+
+    // 게임 오버
+    function gameOver() {
+        gameState.running = false;
+        
+        const currentDifficulty = gameState.difficulty;
+        const finalScore = gameState.score;
+        
+        // 최고 기록 업데이트
+        if (finalScore > highScores[currentDifficulty]) {
+            highScores[currentDifficulty] = finalScore;
+        }
+        
+        // 메달 획득
+        const medal = getMedal(finalScore);
+        
+        document.getElementById('finalScore').textContent = finalScore;
+        document.getElementById('maxSpeed').textContent = gameState.maxSpeed;
+        document.getElementById('finalDifficulty').textContent = difficultySettings[currentDifficulty].name;
+        document.getElementById('finalHighScore').textContent = highScores[currentDifficulty];
+        
+        // 메달 표시
+        const medalDisplay = document.getElementById('medalDisplay');
+        if (medal.emoji) {
+            medalDisplay.textContent = medal.emoji;
+            medalDisplay.style.color = medal.color;
+        } else {
+            medalDisplay.textContent = '😢';
+            medalDisplay.style.color = '#888';
+        }
+        
+        document.getElementById('gameOver').style.display = 'block';
+    }
+
+    // 난이도 선택
+    function showDifficultySelect() {
+        document.getElementById('gameOver').style.display = 'none';
+        document.getElementById('difficultySelect').style.display = 'block';
+        gameState.running = false;
+    }
+
+    // 게임 시작
+    function startGame(difficulty) {
+        const settings = difficultySettings[difficulty];
+        
+        gameState = {
+            running: true,
+            score: 0,
+            speed: settings.baseSpeed,
+            maxSpeed: settings.baseSpeed,
+            difficulty: difficulty,
+            roadOffset: 0,
+            isTurning: false,
+            turnDirection: null,
+            turnProgress: 0,
+            turnDuration: 180,
+            turnTimer: 0,
+            turnInterval: settings.turnInterval,
+            horizontalScroll: 0,
+            timeOfDay: 'day',
+            location: 'city',
+            cameraAngle: 'normal'
+        };
+        
+        player.x = canvas.width / 2 - 25;
+        obstacles = [];
+        obstacleTimer = 0;
+        
+        document.getElementById('difficultySelect').style.display = 'none';
+        document.getElementById('gameOver').style.display = 'none';
+        document.getElementById('turnIndicator').style.display = 'none';
+        document.getElementById('difficultyLabel').textContent = '난이도: ' + settings.name;
+        document.getElementById('highScore').textContent = highScores[difficulty];
+        document.getElementById('timeLabel').textContent = '☀️ 낮';
+        document.getElementById('locationLabel').textContent = '🏙️ 도시';
+    }
+
+    // 게임 루프
+    function gameLoop() {
+        update();
+        draw();
+        requestAnimationFrame(gameLoop);
+    }
+
+    gameLoop();
+</script>
+```
+
+</body>
+</html>
